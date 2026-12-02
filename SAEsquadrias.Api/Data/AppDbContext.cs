@@ -30,7 +30,7 @@ namespace SAEsquadrias.Api.Data
             mb.Entity<Pendencia>()
                 .HasOne(p => p.Obra)
                 .WithMany()
-                .HasForeignKey(p => p.ProjetoId)
+                .HasForeignKey(p => p.ObraId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             mb.Entity<Pendencia>()
