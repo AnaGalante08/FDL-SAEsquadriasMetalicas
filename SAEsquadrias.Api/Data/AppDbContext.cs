@@ -18,6 +18,8 @@ namespace SAEsquadrias.Api.Data
         public DbSet<Usuario> Usuarios => Set<Usuario>();
         public DbSet<EtapaObra> EtapasObra { get; set; }
         public DbSet<Equipe> Equipes { get; set; }
+
+        public DbSet<Produto> Produtos => Set<Produto>();
         public DbSet<ListaObra> ListaObras { get; set; }
         public DbSet<RegistroCampo> RegistrosCampo => Set<RegistroCampo>();
 
@@ -30,7 +32,7 @@ namespace SAEsquadrias.Api.Data
             mb.Entity<Pendencia>()
                 .HasOne(p => p.Obra)
                 .WithMany()
-                .HasForeignKey(p => p.ProjetoId)
+                .HasForeignKey(p => p.ObraId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             mb.Entity<Pendencia>()
