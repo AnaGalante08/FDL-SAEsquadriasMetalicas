@@ -14,7 +14,12 @@
           <Calendar :size="20" />
         </button>
 
-        <button type="button" class="nav-item" title="Obras e Serviços">
+        <button
+          type="button"
+          class="nav-item"
+          title="Cadastrar Produto"
+          @click="irPara('/cadastro-produtos')"
+        >
           <Wrench :size="20" />
         </button>
 
@@ -192,9 +197,18 @@
             <div class="section-header">
               <h2 class="section-title">Produtos utilizados</h2>
               <div class="section-line"></div>
-              <button type="button" class="btn-primary-blue ml-4" @click="adicionarProduto">
-                + Adicionar Produto
-              </button>
+              <div class="header-actions ml-4">
+                <button
+                  type="button"
+                  class="btn-outline-blue btn-header-height"
+                  @click="irPara('/cadastro-produtos')"
+                >
+                  + Novo Produto
+                </button>
+                <button type="button" class="btn-primary-blue" @click="adicionarProduto">
+                  + Adicionar Produto
+                </button>
+              </div>
             </div>
 
             <div class="table-container">
@@ -202,31 +216,92 @@
                 <thead>
                   <tr>
                     <th>Produto</th>
-                    <th class="text-center">Quantidade</th>
-                    <th class="text-center">Medidas</th>
+                    <th class="text-center" style="width: 120px">Quantidade</th>
+                    <th class="text-center" style="width: 180px">Medidas</th>
                     <th>Observações</th>
-                    <th class="text-center">Ações</th>
+                    <th class="text-center" style="width: 150px">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="item in produtosAtivos" :key="item.id">
-                    <td>{{ item.nome }}</td>
-                    <td class="text-center">{{ item.quantidade }}</td>
-                    <td class="text-center">{{ item.medidas }}</td>
-                    <td>{{ item.observacoes }}</td>
-                    <td class="text-center actions-cell">
-                      <button type="button" class="action-edit" @click="editarProduto(item.id)">
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        class="action-delete"
-                        @click="desativarProduto(item.id)"
-                      >
-                        Excluir
-                      </button>
-                    </td>
+                    <template v-if="item.editando">
+                      <td>
+                        <select
+                          v-model="item.nome"
+                          class="table-input"
+                          @change="aoSelecionarProduto(item)"
+                        >
+                          <option value="" disabled>Selecione o produto</option>
+                          <option
+                            v-for="prod in catalogoProdutos"
+                            :key="prod.id"
+                            :value="prod.nome"
+                          >
+                            {{ prod.nome }}
+                          </option>
+                        </select>
+                      </td>
+                      <td class="text-center">
+                        <input
+                          v-model.number="item.quantidade"
+                          type="number"
+                          min="1"
+                          class="table-input text-center"
+                          @keydown.enter.prevent="salvarLinhaProduto(item)"
+                        />
+                      </td>
+                      <td class="text-center">
+                        <input
+                          v-model="item.medidas"
+                          type="text"
+                          class="table-input text-center"
+                          placeholder="Ex. 2,5 × 1,0"
+                          @keydown.enter.prevent="salvarLinhaProduto(item)"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          v-model="item.observacoes"
+                          type="text"
+                          class="table-input"
+                          placeholder="Ex. Branco, linha Suprema"
+                          @keydown.enter.prevent="salvarLinhaProduto(item)"
+                        />
+                      </td>
+                      <td class="text-center actions-cell">
+                        <button type="button" class="action-save" @click="salvarLinhaProduto(item)">
+                          Salvar
+                        </button>
+                        <button
+                          type="button"
+                          class="action-delete"
+                          @click="desativarProduto(item.id)"
+                        >
+                          Excluir
+                        </button>
+                      </td>
+                    </template>
+
+                    <template v-else>
+                      <td>{{ item.nome }}</td>
+                      <td class="text-center">{{ item.quantidade }}</td>
+                      <td class="text-center">{{ item.medidas || '-' }}</td>
+                      <td>{{ item.observacoes || '-' }}</td>
+                      <td class="text-center actions-cell">
+                        <button type="button" class="action-edit" @click="editarProduto(item.id)">
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="action-delete"
+                          @click="desativarProduto(item.id)"
+                        >
+                          Excluir
+                        </button>
+                      </td>
+                    </template>
                   </tr>
+
                   <tr v-if="produtosAtivos.length === 0">
                     <td colspan="5" class="empty-row">Nenhum produto adicionado.</td>
                   </tr>
@@ -269,16 +344,27 @@
 
 <script setup lang="ts">
 import { reactive, ref, computed, watch, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Home, Calendar, Wrench, ClipboardList, Users, FileText, Search } from 'lucide-vue-next'
 import ModalCadastroCliente from '@/components/ModalCadastroCliente.vue'
 import ModalCadastroVendedor from '@/components/ModalCadastroVendedor.vue'
 import ModalCadastroEquipe from '@/components/ModalCadastroEquipe.vue'
 
 const API_URL = 'http://localhost:5006/api'
+const STORAGE_PRODUTOS_KEY = 'sa_esquadrias_catalogo_produtos'
+
+const router = useRouter()
 
 interface SelectOption {
   id: number | string
   nome: string
+}
+
+interface ProdutoCatalogo {
+  id: number | string
+  nome: string
+  medidasPadrao: string
+  observacoesPadrao?: string
 }
 
 interface ProdutoItem {
@@ -288,6 +374,7 @@ interface ProdutoItem {
   medidas: string
   observacoes: string
   ativo: boolean
+  editando?: boolean
 }
 
 interface ObraForm {
@@ -336,6 +423,16 @@ const estados = [
   'TO',
 ]
 
+const produtosIniciais: ProdutoCatalogo[] = [
+  { id: 1, nome: 'Porta', medidasPadrao: '2,5 × 1,0', observacoesPadrao: 'Branco, linha Suprema' },
+  { id: 2, nome: 'Janela', medidasPadrao: '1,2 × 1,5', observacoesPadrao: 'Vidro temperado' },
+  { id: 3, nome: 'Basculante', medidasPadrao: '0,6 × 0,6', observacoesPadrao: '' },
+  { id: 4, nome: 'Portão', medidasPadrao: '2,2 × 3,0', observacoesPadrao: '' },
+  { id: 5, nome: 'Box', medidasPadrao: '1,9 × 1,2', observacoesPadrao: 'Vidro incolor 8mm' },
+]
+
+const catalogoProdutos = ref<ProdutoCatalogo[]>([...produtosIniciais])
+
 const buscandoCep = ref(false)
 const salvando = ref(false)
 const modalClienteAberto = ref(false)
@@ -365,6 +462,10 @@ const form = reactive<ObraForm>({
 const produtos = ref<ProdutoItem[]>([])
 
 const produtosAtivos = computed(() => produtos.value.filter((item) => item.ativo))
+
+const irPara = (rota: string) => {
+  router.push(rota)
+}
 
 watch(
   () => form.cep,
@@ -411,6 +512,20 @@ const buscarCep = async (cepParam?: string) => {
 }
 
 onMounted(async () => {
+  const salvos = localStorage.getItem(STORAGE_PRODUTOS_KEY)
+  if (salvos) {
+    try {
+      const listaSalva = JSON.parse(salvos)
+      if (Array.isArray(listaSalva) && listaSalva.length > 0) {
+        catalogoProdutos.value = listaSalva
+      }
+    } catch {
+      catalogoProdutos.value = [...produtosIniciais]
+    }
+  } else {
+    localStorage.setItem(STORAGE_PRODUTOS_KEY, JSON.stringify(produtosIniciais))
+  }
+
   try {
     const [resClientes, resVendedores, resEquipes] = await Promise.all([
       fetch(`${API_URL}/Clientes`),
@@ -429,7 +544,23 @@ onMounted(async () => {
   }
 })
 
+const aoSelecionarProduto = (item: ProdutoItem) => {
+  const encontrado = catalogoProdutos.value.find((p) => p.nome === item.nome)
+  if (encontrado) {
+    item.medidas = encontrado.medidasPadrao
+    if (encontrado.observacoesPadrao && !item.observacoes) {
+      item.observacoes = encontrado.observacoesPadrao
+    }
+  }
+}
+
 const cadastrarObra = async () => {
+  const linhaEmEdicao = produtosAtivos.value.find((p) => p.editando)
+  if (linhaEmEdicao) {
+    alert('Salve ou exclua o produto que está em edição antes de cadastrar a obra.')
+    return
+  }
+
   salvando.value = true
 
   const payload = {
@@ -446,7 +577,7 @@ const cadastrarObra = async () => {
     prazo: form.prazo,
     status: form.status,
     observacoes: form.observacoes,
-    produtos: produtos.value,
+    produtos: produtosAtivos.value.map(({ editando, ...resto }) => resto),
   }
 
   try {
@@ -500,20 +631,41 @@ const aoSalvarEquipe = (novaEquipe: SelectOption) => {
 }
 
 const adicionarProduto = () => {
+  const jaTemLinhaAberta = produtosAtivos.value.find((p) => p.editando)
+  if (jaTemLinhaAberta) {
+    alert('Finalize o preenchimento do produto atual antes de adicionar outro.')
+    return
+  }
+
   produtos.value.push({
     id: Date.now(),
-    nome: 'Janela',
-    quantidade: 2,
-    medidas: '1,2 × 1,5',
-    observacoes: 'Vidro temperado',
+    nome: '',
+    quantidade: 1,
+    medidas: '',
+    observacoes: '',
     ativo: true,
+    editando: true,
   })
+}
+
+const salvarLinhaProduto = (item: ProdutoItem) => {
+  if (!item.nome.trim()) {
+    alert('Selecione um produto.')
+    return
+  }
+  if (!item.quantidade || item.quantidade < 1) {
+    item.quantidade = 1
+  }
+  item.nome = item.nome.trim()
+  item.medidas = item.medidas.trim()
+  item.observacoes = item.observacoes.trim()
+  item.editando = false
 }
 
 const editarProduto = (id: number) => {
   const item = produtos.value.find((p) => p.id === id)
   if (item) {
-    alert(`Editando produto: ${item.nome}`)
+    item.editando = true
   }
 }
 
@@ -521,6 +673,7 @@ const desativarProduto = (id: number) => {
   const item = produtos.value.find((p) => p.id === id)
   if (item) {
     item.ativo = false
+    item.editando = false
   }
 }
 
@@ -674,6 +827,16 @@ const cancelar = () => {
   margin-left: 14px;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-header-height {
+  height: 31px;
+}
+
 .grid-row-4 {
   display: grid;
   grid-template-columns: 1.2fr 1.6fr 0.7fr 1.1fr;
@@ -739,6 +902,11 @@ input:focus,
 select:focus,
 textarea:focus {
   border-color: #1d4ed8;
+}
+
+.table-input {
+  padding: 6px 8px;
+  font-size: 13px;
 }
 
 .input-with-icon {
@@ -858,9 +1026,10 @@ textarea:focus {
 }
 
 .products-table td {
-  padding: 12px 16px;
+  padding: 10px 12px;
   color: #334155;
   border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
 }
 
 .text-center {
@@ -870,7 +1039,21 @@ textarea:focus {
 .actions-cell {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 10px;
+  min-height: 42px;
+}
+
+.action-save {
+  background: none;
+  border: none;
+  color: #1e3a8a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.action-save:hover {
+  text-decoration: underline;
 }
 
 .action-edit {
