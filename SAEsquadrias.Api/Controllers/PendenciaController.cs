@@ -30,7 +30,7 @@ namespace SAEsquadrias.Api.Controllers
             {
                 busca = busca.ToLower();
                 query = query.Where(p =>
-                    p.ObraId.ToString().Contains(busca) ||
+                    p.ObraId.ToString().Contains(busca) || 
                     p.Descricao.ToLower().Contains(busca)
        
                 );

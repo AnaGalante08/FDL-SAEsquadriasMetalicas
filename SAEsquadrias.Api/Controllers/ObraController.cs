@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SAEsquadrias.Api.Data;
 using SAEsquadrias.Api.Models;
@@ -17,23 +18,22 @@ namespace SAEsquadrias.Api.Controllers
             _context = context;
         }
 
-    
         [HttpPost]
         public async Task<IActionResult> Criar([FromBody] ObraDto req)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            
             var clienteExiste = await _context.Clientes.AnyAsync(c => c.Id == req.ClienteId && c.Ativo);
+
             if (!clienteExiste)
                 return BadRequest(new { erro = "Cliente não encontrado ou inativo." });
 
             var vendedorExiste = await _context.Vendedores.AnyAsync(v => v.Id == req.VendedorId && v.Ativo);
+
             if (!vendedorExiste)
                 return BadRequest(new { erro = "Vendedor não encontrado ou inativo." });
 
-            
             var obra = new Obra
             {
                 Cep = req.Cep.Trim(),
@@ -61,10 +61,51 @@ namespace SAEsquadrias.Api.Controllers
             _context.Obras.Add(obra);
             await _context.SaveChangesAsync();
 
+            var etapas = new List<EtapaObra>
+            {
+                new EtapaObra
+                {
+                    ObraId = obra.Id,
+                    Nome = "Medição realizada",
+                    Ordem = 1,
+                    Status = "Pendente"
+                },
+                new EtapaObra
+                {
+                    ObraId = obra.Id,
+                    Nome = "Produtos definidos",
+                    Ordem = 2,
+                    Status = "Pendente"
+                },
+                new EtapaObra
+                {
+                    ObraId = obra.Id,
+                    Nome = "Preparação dos produtos",
+                    Ordem = 3,
+                    Status = "Pendente"
+                },
+                new EtapaObra
+                {
+                    ObraId = obra.Id,
+                    Nome = "Instalação na obra",
+                    Ordem = 4,
+                    Status = "Pendente"
+                },
+                new EtapaObra
+                {
+                    ObraId = obra.Id,
+                    Nome = "Finalização do serviço",
+                    Ordem = 5,
+                    Status = "Pendente"
+                }
+            };
+
+            _context.EtapasObra.AddRange(etapas);
+            await _context.SaveChangesAsync();
+
             return CreatedAtAction(nameof(ObterPorId), new { id = obra.Id }, obra);
         }
 
-       
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Obra>>> Listar()
         {
@@ -78,7 +119,6 @@ namespace SAEsquadrias.Api.Controllers
             return Ok(obras);
         }
 
-        
         [HttpGet("{id}")]
         public async Task<ActionResult<Obra>> ObterPorId(int id)
         {
