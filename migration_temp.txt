@@ -1,0 +1,139 @@
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace SAEsquadrias.Api.Migrations
+{
+    /// <inheritdoc />
+    public partial class CriarTabelasClientesVendedores : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_Pendencias_Obras_ObraId",
+                table: "Pendencias");
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_Pendencias_Vendedores_VendedorId",
+                table: "Pendencias");
+
+            migrationBuilder.CreateTable(
+                name: "EtapasObra",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ObraId = table.Column<int>(type: "int", nullable: false),
+                    Nome = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Ordem = table.Column<int>(type: "int", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    DataConclusao = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EtapasObra", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EtapasObra_Obras_ObraId",
+                        column: x => x.ObraId,
+                        principalTable: "Obras",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Produtos",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    NomeProduto = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Descricao = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Largura = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Profundidade = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Altura = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Cor = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    QuantidadeNecessaria = table.Column<int>(type: "int", nullable: false),
+                    Ativo = table.Column<bool>(type: "bit", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Produtos", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RegistrosCampo",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ObraId = table.Column<int>(type: "int", nullable: false),
+                    Fotos = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Observacoes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Data = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RegistrosCampo", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EtapasObra_ObraId",
+                table: "EtapasObra",
+                column: "ObraId");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Pendencias_Obras_ObraId",
+                table: "Pendencias",
+                column: "ObraId",
+                principalTable: "Obras",
+                principalColumn: "Id");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Pendencias_Vendedores_VendedorId",
+                table: "Pendencias",
+                column: "VendedorId",
+                principalTable: "Vendedores",
+                principalColumn: "Id");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropForeignKey(
+                name: "FK_Pendencias_Obras_ObraId",
+                table: "Pendencias");
+
+            migrationBuilder.DropForeignKey(
+                name: "FK_Pendencias_Vendedores_VendedorId",
+                table: "Pendencias");
+
+            migrationBuilder.DropTable(
+                name: "EtapasObra");
+
+            migrationBuilder.DropTable(
+                name: "Produtos");
+
+            migrationBuilder.DropTable(
+                name: "RegistrosCampo");
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Pendencias_Obras_ObraId",
+                table: "Pendencias",
+                column: "ObraId",
+                principalTable: "Obras",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_Pendencias_Vendedores_VendedorId",
+                table: "Pendencias",
+                column: "VendedorId",
+                principalTable: "Vendedores",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Cascade);
+        }
+    }
+}
